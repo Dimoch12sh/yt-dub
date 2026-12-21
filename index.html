@@ -712,7 +712,7 @@
           // YouTube copy-pasted transcript: "0:03\ntext", "0:03 text",
           // or localized timestamps such as "1 минута 4 секунды text".
           const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
-          const transcriptTimeRe = /^((?:\d{1,2}:)?\d{1,2}:\d{2}(?:[.,]\d+)?)\s*(.*)$/;
+          const transcriptTimeRe = /^\[?((?:\d{1,2}:)?\d{1,2}:\d{2}(?:[.,]\d+)?)\]?\s*(.*)$/;
           const localizedTimeRe = /^((?:(?:\d+)\s*(?:hours?|hrs?|h|час(?:а|ов)?|год(?:ина|ини|ин)?)\s*)?(?:(?:\d+)\s*(?:minutes?|mins?|m|мин(?:ута|уты|ут)?|хв(?:илина|илини|илин)?)\s*)?\d+(?:[.,]\d+)?\s*(?:seconds?|secs?|s|сек(?:унда|унды|унд)?))\s*(.*)$/iu;
           const parseTranscriptTime = (line) => {
             let match = line.match(transcriptTimeRe);
@@ -817,7 +817,7 @@
 
       $("parseSubBtn").addEventListener("click", () => {
         const parsed = parseSubtitles($("subInput").value);
-        if (!parsed.length) return setStatus("Не знайдено таймкоди. Підійде формат 0:03 текст або час словами, наприклад «6 секунд текст».", "err");
+        if (!parsed.length) return setStatus("Не знайдено таймкоди. Підійде формат 0:03 текст, [0:03] текст або час словами.", "err");
         state.cues = parsed;
         state.activeIdx = -1;
         setProgress(0);
