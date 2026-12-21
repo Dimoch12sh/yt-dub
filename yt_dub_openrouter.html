@@ -1,0 +1,1130 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <title>YT Dub — OpenRouter</title>
+  <style>
+    :root {
+      --bg: #0d0f12;
+      --surface: #151920;
+      --surface-2: #1c222b;
+      --border: #2a323f;
+      --text: #eef1f5;
+      --muted: #9aa4b2;
+      --accent: #38bdf8;
+      --accent-2: #0ea5e9;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --err: #f87171;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    .app {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 14px 14px 40px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: -0.01em;
+    }
+    .brand-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #0ea5e9, #10b981);
+      display: grid;
+      place-items: center;
+      color: #081018;
+      font-size: 15px;
+      font-weight: 800;
+    }
+    .status-pill {
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 58%;
+    }
+    .status-pill.ok { color: var(--ok); border-color: rgba(52,211,153,.35); }
+    .status-pill.warn { color: var(--warn); border-color: rgba(251,191,36,.35); }
+    .status-pill.err { color: var(--err); border-color: rgba(248,113,113,.35); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .player-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    #yt-player, #yt-player iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+    .sub-overlay {
+      position: absolute;
+      left: 50%;
+      bottom: 8%;
+      transform: translateX(-50%);
+      width: 92%;
+      text-align: center;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .sub-line {
+      display: inline-block;
+      background: rgba(8, 10, 14, 0.84);
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      text-shadow: 0 1px 2px #000;
+      max-width: 100%;
+    }
+    .sub-orig {
+      display: block;
+      margin-top: 3px;
+      font-size: 12px;
+      font-weight: 400;
+      color: #cfd6e0;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    input[type="text"], input[type="password"], input[type="url"], select, textarea {
+      width: 100%;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 14px;
+      outline: none;
+      font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+    textarea {
+      min-height: 110px;
+      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+    }
+    button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 9px 13px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s, border-color .15s, opacity .15s;
+      white-space: nowrap;
+    }
+    button:hover:not(:disabled) { border-color: var(--accent); }
+    button.primary {
+      background: var(--accent-2);
+      border-color: var(--accent);
+      color: #06121b;
+    }
+    button.primary:hover:not(:disabled) { background: var(--accent); }
+    button.danger { color: var(--err); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .toggles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .toggles label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0;
+      cursor: pointer;
+      color: var(--text);
+    }
+    details > summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--text);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    details > summary::-webkit-details-marker { display: none; }
+    details > summary::after {
+      content: "▾";
+      color: var(--muted);
+      transition: transform .15s;
+    }
+    details[open] > summary::after { transform: rotate(180deg); }
+    details .inner { margin-top: 12px; }
+
+    .hint {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin: 8px 0 0;
+    }
+    .progress-bar {
+      height: 5px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+    .progress-bar > div {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #0ea5e9, #34d399);
+      transition: width .2s;
+    }
+
+    .cue-list {
+      max-height: 360px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .cue {
+      display: grid;
+      grid-template-columns: 58px 1fr auto;
+      gap: 10px;
+      align-items: start;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid transparent;
+      font-size: 13px;
+    }
+    .cue.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.08);
+    }
+    .cue-time {
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 11.5px;
+      color: var(--accent);
+      cursor: pointer;
+      padding-top: 2px;
+    }
+    .cue-tr { color: var(--text); font-weight: 500; }
+    .cue-src { color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .cue-actions {
+      display: flex;
+      gap: 4px;
+    }
+    .cue-actions button {
+      padding: 5px 8px;
+      font-size: 12px;
+    }
+    .empty {
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+      padding: 18px 8px;
+    }
+    .file-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 13px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .file-btn:hover { border-color: var(--accent); }
+    .file-btn input { display: none; }
+    .range-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .range-wrap input[type="range"] { flex: 1; accent-color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="brand-badge">▶</div>
+        <div>YT Dub · OpenRouter</div>
+      </div>
+      <div id="status" class="status-pill">Готовий</div>
+    </header>
+
+    <section class="card">
+      <div class="row" style="margin-bottom: 10px;">
+        <input id="videoUrl" type="url" placeholder="Встав посилання на YouTube-відео або ID..." style="flex:1; min-width:200px;" />
+        <button id="loadVideoBtn" class="primary">Відкрити відео</button>
+      </div>
+
+      <div class="player-wrap">
+        <div id="yt-player"></div>
+        <div class="sub-overlay" id="subOverlay" style="display:none;">
+          <div class="sub-line">
+            <span id="subTr"></span>
+            <span id="subOrig" class="sub-orig" style="display:none;"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top: 10px;">
+        <button id="translateBtn" class="primary" disabled>1. Перекласти</button>
+        <button id="dubBtn" disabled>2. Увімкнути дубляж</button>
+        <button id="stopAudioBtn" disabled>Стоп</button>
+        <span id="metaInfo" class="hint" style="margin:0 0 0 auto;"></span>
+      </div>
+
+      <div class="toggles">
+        <label><input id="optEnableTts" type="checkbox" checked /> Озвучувати (TTS)</label>
+        <label><input id="optShowSub" type="checkbox" checked /> Субтитри</label>
+        <label><input id="optShowOrig" type="checkbox" /> Показати оригінал</label>
+        <label><input id="optAutoRate" type="checkbox" checked /> Підганяти швидкість</label>
+      </div>
+
+      <div class="progress-bar"><div id="progressFill"></div></div>
+    </section>
+
+    <section class="card">
+      <details open>
+        <summary>Субтитри (SRT, VTT або текст із YouTube)</summary>
+        <div class="inner">
+          <div class="row" style="margin-bottom: 8px;">
+            <label class="file-btn">
+              Завантажити .srt / .vtt / .txt
+              <input id="subFile" type="file" accept=".srt,.vtt,.txt" />
+            </label>
+            <button id="parseSubBtn" class="primary">Розібрати текст</button>
+            <button id="clearSubBtn" class="danger">Очистити</button>
+          </div>
+          <textarea id="subInput" placeholder="Встав сюди субтитри у форматі SRT, WebVTT або скопійовану розшифровку з YouTube (0:00 текст)..."></textarea>
+          <p class="hint">
+            У браузері YouTube блокує пряме завантаження субтитрів через CORS. Найпростіше: відкрий під відео <strong>«Показати текст відео»</strong> → скопіюй (або завантаж <code>.srt</code> / <code>.vtt</code> через YouTube-транскрипт) і встав сюди.
+          </p>
+        </div>
+      </details>
+    </section>
+
+    <section class="card">
+      <details id="settingsBox" open>
+        <summary>Налаштування OpenRouter API</summary>
+        <div class="inner">
+          <div class="grid">
+            <div style="grid-column: 1 / -1;">
+              <label for="apiKey">OpenRouter API Key (зберігається лише локально в браузері)</label>
+              <div class="row">
+                <input id="apiKey" type="password" placeholder="sk-or-v1-..." style="flex:1; min-width:200px;" />
+                <button id="testApiBtn">Перевірити ключ</button>
+              </div>
+            </div>
+            <div style="grid-column: 1 / -1;">
+              <label for="subtitlesProxy">URL проксі автосубтитрів (HTTPS)</label>
+              <input id="subtitlesProxy" type="url" value="https://restrictions-invention-sense-framed.trycloudflare.com" placeholder="https://ваша-адреса.trycloudflare.com" />
+              <p class="hint">Проксі на вашому VPS завантажує субтитри YouTube. Quick Tunnel може змінити адресу після перезапуску сервера.</p>
+              <label><input id="optAutoPipeline" type="checkbox" checked /> Після відкриття відео автоматично завантажити субтитри, перекласти й увімкнути дубляж</label>
+            </div>
+            <div>
+              <label for="textModel">Текстова модель (переклад)</label>
+              <input id="textModel" type="text" value="google/gemini-3.5-flash-lite" />
+            </div>
+            <div>
+              <label for="ttsModel">TTS модель (озвучення)</label>
+              <input id="ttsModel" type="text" value="google/gemini-3.8-flash-tts" />
+            </div>
+            <div>
+              <label for="ttsVoice">Голос Gemini TTS</label>
+              <select id="ttsVoice">
+                <option value="Zephyr">Zephyr</option>
+                <option value="Kore">Kore</option>
+                <option value="Puck">Puck</option>
+                <option value="Charon">Charon</option>
+                <option value="Fenrir">Fenrir</option>
+                <option value="Leda">Leda</option>
+                <option value="Orus">Orus</option>
+                <option value="Aoede">Aoede</option>
+              </select>
+            </div>
+            <div>
+              <label for="targetLang">Мова перекладу</label>
+              <select id="targetLang">
+                <option value="uk">Українська (uk)</option>
+                <option value="en">English (en)</option>
+                <option value="pl">Polski (pl)</option>
+                <option value="de">Deutsch (de)</option>
+                <option value="es">Español (es)</option>
+                <option value="fr">Français (fr)</option>
+              </select>
+            </div>
+            <div>
+              <label for="ttsFormat">Формат аудіо</label>
+              <select id="ttsFormat">
+                <option value="wav">wav (для Gemini TTS)</option>
+                <option value="mp3">mp3 (для OpenAI / ElevenLabs)</option>
+              </select>
+            </div>
+            <div>
+              <label for="duckVolume">Гучність оригіналу під час дубляжу: <span id="duckVal">15%</span></label>
+              <div class="range-wrap">
+                <input id="duckVolume" type="range" min="0" max="100" value="15" />
+              </div>
+            </div>
+          </div>
+          <p class="hint">
+            Запити йдуть напряму з твого браузера на <code>https://openrouter.ai/api/v1/</code> — жодні сторонні сервери не використовуються.
+          </p>
+        </div>
+      </details>
+    </section>
+
+    <section class="card">
+      <div class="row" style="justify-content: space-between;">
+        <strong>Репліки (<span id="cueCount">0</span>)</strong>
+        <button id="exportSrtBtn" disabled>Завантажити переклад (.srt)</button>
+      </div>
+      <div id="cueList" class="cue-list">
+        <div class="empty">Завантаж субтитри вище, щоб почати переклад і дубляж.</div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const STORE_KEY = "ytdub_openrouter_cfg_v1";
+      const API_BASE = "https://openrouter.ai/api/v1";
+
+      const $ = (id) => document.getElementById(id);
+      const statusEl = $("status");
+      const progressEl = $("progressFill");
+      const cueListEl = $("cueList");
+      const cueCountEl = $("cueCount");
+      const subOverlayEl = $("subOverlay");
+      const subTrEl = $("subTr");
+      const subOrigEl = $("subOrig");
+
+      const state = {
+        player: null,
+        playerReady: false,
+        videoId: "",
+        cues: [], // { i, start, end, text, tr, audioUrl, fetching, error }
+        dubActive: false,
+        activeIdx: -1,
+        audio: new Audio(),
+        playingCueIdx: -1,
+        timer: null,
+        translating: false,
+        ttsQueueRunning: false,
+      };
+
+      const cfgIds = [
+        "apiKey", "subtitlesProxy", "optAutoPipeline", "textModel", "ttsModel", "ttsVoice", "targetLang", "ttsFormat",
+        "duckVolume", "optEnableTts", "optShowSub", "optShowOrig", "optAutoRate"
+      ];
+
+      function setStatus(text, kind = "") {
+        statusEl.textContent = text;
+        statusEl.className = "status-pill" + (kind ? " " + kind : "");
+      }
+
+      function setProgress(pct) {
+        progressEl.style.width = Math.max(0, Math.min(100, pct)) + "%";
+      }
+
+      function saveConfig() {
+        const cfg = {};
+        for (const id of cfgIds) {
+          const el = $(id);
+          cfg[id] = el.type === "checkbox" ? el.checked : el.value;
+        }
+        try { localStorage.setItem(STORE_KEY, JSON.stringify(cfg)); } catch {}
+      }
+
+      function loadConfig() {
+        try {
+          const raw = localStorage.getItem(STORE_KEY);
+          if (!raw) return;
+          const cfg = JSON.parse(raw);
+          for (const id of cfgIds) {
+            if (!(id in cfg)) continue;
+            const el = $(id);
+            if (el.type === "checkbox") el.checked = !!cfg[id];
+            else el.value = cfg[id];
+          }
+          if ($("apiKey").value.trim()) $("settingsBox").open = false;
+        } catch {}
+        $("duckVal").textContent = $("duckVolume").value + "%";
+      }
+
+      for (const id of cfgIds) {
+        $(id).addEventListener("input", () => {
+          if (id === "duckVolume") $("duckVal").textContent = $("duckVolume").value + "%";
+          saveConfig();
+          updateOverlay();
+        });
+        $(id).addEventListener("change", saveConfig);
+      }
+
+      /* ---------- YouTube IFrame Player ---------- */
+      function extractVideoId(input) {
+        const s = (input || "").trim();
+        if (/^[a-zA-Z0-9_-]{11}$/.test(s)) return s;
+        try {
+          const u = new URL(s);
+          if (u.hostname.includes("youtu.be")) return u.pathname.slice(1, 12);
+          if (u.searchParams.get("v")) return u.searchParams.get("v").slice(0, 11);
+          const m = u.pathname.match(/\/(?:shorts|embed|live)\/([a-zA-Z0-9_-]{11})/);
+          if (m) return m[1];
+        } catch {}
+        return "";
+      }
+
+      let apiLoaded = false;
+      function ensureYtApi() {
+        if (window.YT && window.YT.Player) return Promise.resolve();
+        if (apiLoaded) {
+          return new Promise((resolve) => {
+            const iv = setInterval(() => {
+              if (window.YT && window.YT.Player) { clearInterval(iv); resolve(); }
+            }, 100);
+          });
+        }
+        apiLoaded = true;
+        return new Promise((resolve) => {
+          window.onYouTubeIframeAPIReady = () => resolve();
+          const tag = document.createElement("script");
+          tag.src = "https://www.youtube.com/iframe_api";
+          document.head.appendChild(tag);
+        });
+      }
+
+      async function loadVideo() {
+        const id = extractVideoId($("videoUrl").value);
+        if (!id) return setStatus("Некоректне посилання YouTube", "err");
+        state.videoId = id;
+        setStatus("Завантажую плеєр...");
+        await ensureYtApi();
+        if (state.player && state.playerReady) {
+          state.player.loadVideoById(id);
+          setStatus("Відео відкрито", "ok");
+          if ($("optAutoPipeline").checked) runAutoPipeline(id);
+          return;
+        }
+        state.player = new YT.Player("yt-player", {
+          host: "https://www.youtube-nocookie.com",
+          videoId: id,
+          playerVars: { playsinline: 1, rel: 0, modestbranding: 1, cc_load_policy: 0 },
+          events: {
+            onReady: () => {
+              state.playerReady = true;
+              setStatus("Відео готове", "ok");
+              if ($("optAutoPipeline").checked) runAutoPipeline(id);
+            },
+            onStateChange: (e) => {
+              if (e.data === 2 || e.data === 0) { // paused / ended
+                state.audio.pause();
+                restoreVolume();
+              }
+            }
+          }
+        });
+      }
+
+      $("loadVideoBtn").addEventListener("click", loadVideo);
+      $("videoUrl").addEventListener("keydown", (e) => { if (e.key === "Enter") loadVideo(); });
+
+      let autoPipelineRunId = 0;
+      async function runAutoPipeline(videoId) {
+        const runId = ++autoPipelineRunId;
+        const rawProxy = $("subtitlesProxy").value.trim();
+        if (!rawProxy) {
+          setStatus("Впиши HTTPS URL проксі автосубтитрів у налаштуваннях", "warn");
+          $("settingsBox").open = true;
+          return;
+        }
+        let proxy;
+        try {
+          proxy = new URL(rawProxy);
+          if (proxy.protocol !== "https:" && location.protocol === "https:") {
+            throw new Error("Для HTTPS-сторінки потрібна HTTPS-адреса проксі");
+          }
+        } catch (err) {
+          setStatus(err.message || "Некоректний URL проксі", "err");
+          $("settingsBox").open = true;
+          return;
+        }
+        proxy.pathname = proxy.pathname.replace(/\/+$/, "");
+        proxy.search = "";
+        proxy.hash = "";
+        try {
+          setStatus("Завантажую субтитри з YouTube...");
+          const url = new URL(proxy.toString());
+          url.pathname = `${url.pathname.replace(/\/+$/, "")}/transcript`;
+          url.searchParams.set("v", videoId);
+          url.searchParams.set("langs", "uk,ru,en");
+          const response = await fetch(url.toString());
+          const payload = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(payload.detail || payload.error || `Проксі повернув HTTP ${response.status}`);
+          if (runId !== autoPipelineRunId) return;
+          const rows = Array.isArray(payload.transcript) ? payload.transcript : [];
+          const cues = rows.map((row) => {
+            const start = Number(row.start);
+            const duration = Number(row.duration);
+            const text = String(row.text || "").replace(/\s+/g, " ").trim();
+            return { start, end: start + Math.max(0.6, Number.isFinite(duration) ? duration : 3), text };
+          }).filter((cue) => Number.isFinite(cue.start) && cue.text);
+          if (!cues.length) throw new Error("Проксі не повернув придатних субтитрів для цього відео");
+          stopDub();
+          revokeAllAudio();
+          state.cues = cues.map((cue, i) => ({ i, ...cue, tr: "", audioUrl: "", fetching: false, error: "" }));
+          state.activeIdx = -1;
+          $("subInput").value = state.cues.map((cue, i) => `${i + 1}\n${fmtSrtTime(cue.start)} --> ${fmtSrtTime(cue.end)}\n${cue.text}`).join("\n\n");
+          setProgress(0);
+          renderCues();
+          setStatus(`Отримано ${state.cues.length} реплік; перекладаю...`, "ok");
+          await translateAll();
+          if (runId !== autoPipelineRunId) return;
+          if (!state.cues.some((cue) => cue.tr)) return;
+          startDub();
+          setStatus("Переклад готовий — дубляж увімкнено. Якщо звук не стартував автоматично, натисни «Увімкнути дубляж».", "ok");
+        } catch (err) {
+          if (runId === autoPipelineRunId) setStatus(`Автопайплайн: ${err.message}`, "err");
+        }
+      }
+
+      /* ---------- Subtitle parsing ---------- */
+      function parseTime(str) {
+        const clean = str.trim().replace(",", ".");
+        const parts = clean.split(":").map(Number);
+        if (parts.some((n) => Number.isNaN(n))) return NaN;
+        if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+        if (parts.length === 2) return parts[0] * 60 + parts[1];
+        return parts[0];
+      }
+
+      function fmtTime(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const r = s % 60;
+        const pad = (n) => String(n).padStart(2, "0");
+        return h ? `${h}:${pad(m)}:${pad(r)}` : `${m}:${pad(r)}`;
+      }
+
+      function fmtSrtTime(sec) {
+        const ms = Math.max(0, Math.round(sec * 1000));
+        const h = Math.floor(ms / 3600000);
+        const m = Math.floor((ms % 3600000) / 60000);
+        const s = Math.floor((ms % 60000) / 1000);
+        const r = ms % 1000;
+        const pad = (n, l = 2) => String(n).padStart(l, "0");
+        return `${pad(h)}:${pad(m)}:${pad(s)},${pad(r, 3)}`;
+      }
+
+      function parseSubtitles(raw) {
+        const text = raw.replace(/\r\n/g, "\n").replace(/\r/g, "\n").trim();
+        if (!text) return [];
+        const cues = [];
+
+        // SRT / VTT
+        if (/-->/.test(text)) {
+          const blocks = text.replace(/^WEBVTT.*?\n\n/s, "").split(/\n{2,}/);
+          for (const b of blocks) {
+            const lines = b.split("\n").map((l) => l.trim()).filter(Boolean);
+            const ti = lines.findIndex((l) => l.includes("-->"));
+            if (ti < 0) continue;
+            const [a, c] = lines[ti].split("-->").map((x) => x.trim().split(" ")[0]);
+            const start = parseTime(a);
+            const end = parseTime(c);
+            const body = lines.slice(ti + 1).join(" ").replace(/<[^>]+>/g, "").trim();
+            if (!Number.isNaN(start) && !Number.isNaN(end) && body) {
+              cues.push({ start, end: Math.max(end, start + 0.6), text: body });
+            }
+          }
+        } else {
+          // YouTube copy-pasted transcript: "0:03\ntext" or "0:03 text"
+          const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
+          const timeRe = /^(\d{1,2}:)?\d{1,2}:\d{2}$/;
+          const inlineRe = /^((\d{1,2}:)?\d{1,2}:\d{2})\s+(.+)$/;
+          let curStart = null;
+          let buf = [];
+          const flush = () => {
+            if (curStart !== null && buf.length) {
+              cues.push({ start: curStart, end: curStart + 4, text: buf.join(" ").trim() });
+            }
+            buf = [];
+          };
+          for (const l of lines) {
+            if (timeRe.test(l)) {
+              flush();
+              curStart = parseTime(l);
+            } else {
+              const m = l.match(inlineRe);
+              if (m) {
+                flush();
+                curStart = parseTime(m[1]);
+                buf.push(m[3]);
+              } else {
+                buf.push(l);
+              }
+            }
+          }
+          flush();
+          for (let i = 0; i < cues.length - 1; i++) {
+            cues[i].end = Math.max(cues[i].start + 0.6, Math.min(cues[i + 1].start, cues[i].start + 12));
+          }
+        }
+
+        // Cleanup URLs from previous cues
+        revokeAllAudio();
+        return cues.map((c, i) => ({
+          i, start: c.start, end: c.end, text: c.text,
+          tr: "", audioUrl: "", fetching: false, error: ""
+        }));
+      }
+
+      function revokeAllAudio() {
+        for (const c of state.cues) {
+          if (c.audioUrl) {
+            try { URL.revokeObjectURL(c.audioUrl); } catch {}
+          }
+        }
+      }
+
+      function renderCues() {
+        cueCountEl.textContent = String(state.cues.length);
+        $("translateBtn").disabled = !state.cues.length;
+        $("dubBtn").disabled = !state.cues.some((c) => c.tr);
+        $("exportSrtBtn").disabled = !state.cues.some((c) => c.tr);
+        if (!state.cues.length) {
+          cueListEl.innerHTML = `<div class="empty">Завантаж субтитри вище, щоб почати переклад і дубляж.</div>`;
+          return;
+        }
+        cueListEl.innerHTML = "";
+        const frag = document.createDocumentFragment();
+        for (const c of state.cues) {
+          const row = document.createElement("div");
+          row.className = "cue" + (c.i === state.activeIdx ? " active" : "");
+          row.dataset.idx = c.i;
+
+          const t = document.createElement("div");
+          t.className = "cue-time";
+          t.textContent = fmtTime(c.start);
+          t.onclick = () => seekTo(c.start);
+
+          const body = document.createElement("div");
+          const tr = document.createElement("div");
+          tr.className = "cue-tr";
+          tr.textContent = c.tr || c.text;
+          body.appendChild(tr);
+          if (c.tr) {
+            const src = document.createElement("div");
+            src.className = "cue-src";
+            src.textContent = c.text;
+            body.appendChild(src);
+          }
+
+          const actions = document.createElement("div");
+          actions.className = "cue-actions";
+          if (c.tr) {
+            const playBtn = document.createElement("button");
+            playBtn.textContent = c.audioUrl ? "▶" : (c.fetching ? "…" : "🔊");
+            playBtn.title = "Озвучити репліку";
+            playBtn.onclick = () => playSingleCue(c.i, true);
+            actions.appendChild(playBtn);
+          }
+
+          row.append(t, body, actions);
+          frag.appendChild(row);
+        }
+        cueListEl.appendChild(frag);
+      }
+
+      $("parseSubBtn").addEventListener("click", () => {
+        const parsed = parseSubtitles($("subInput").value);
+        if (!parsed.length) return setStatus("Не вдалося розібрати таймкоди", "err");
+        state.cues = parsed;
+        state.activeIdx = -1;
+        setProgress(0);
+        renderCues();
+        setStatus(`Завантажено ${parsed.length} реплік`, "ok");
+      });
+
+      $("subFile").addEventListener("change", async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const txt = await file.text();
+        $("subInput").value = txt;
+        $("parseSubBtn").click();
+        e.target.value = "";
+      });
+
+      $("clearSubBtn").addEventListener("click", () => {
+        stopDub();
+        revokeAllAudio();
+        state.cues = [];
+        state.activeIdx = -1;
+        $("subInput").value = "";
+        setProgress(0);
+        renderCues();
+        setStatus("Очищено");
+      });
+
+      /* ---------- OpenRouter API ---------- */
+      function getKey() {
+        return $("apiKey").value.trim();
+      }
+
+      function parseJsonLoose(raw) {
+        const s = String(raw || "").trim();
+        const fenced = s.match(/```(?:json)?\s*([\s\S]*?)```/i);
+        return JSON.parse((fenced ? fenced[1] : s).trim());
+      }
+
+      async function testApi() {
+        const key = getKey();
+        if (!key) return setStatus("Впиши OpenRouter API key", "err");
+        saveConfig();
+        setStatus("Перевіряю ключ...");
+        try {
+          const res = await fetch(`${API_BASE}/chat/completions`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${key}`,
+              "X-Title": "YT Dub OpenRouter Web",
+            },
+            body: JSON.stringify({
+              model: $("textModel").value.trim() || "google/gemini-3.5-flash-lite",
+              messages: [{ role: "user", content: "Reply with single word: OK" }],
+              max_tokens: 16,
+            }),
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 140)}`);
+          setStatus("Ключ і текстова модель працюють!", "ok");
+        } catch (err) {
+          setStatus(err.message, "err");
+        }
+      }
+      $("testApiBtn").addEventListener("click", testApi);
+
+      async function translateAll() {
+        const key = getKey();
+        if (!key) { $("settingsBox").open = true; return setStatus("Впиши OpenRouter API key", "err"); }
+        if (!state.cues.length || state.translating) return;
+
+        saveConfig();
+        state.translating = true;
+        $("translateBtn").disabled = true;
+        const lang = $("targetLang").value;
+        const model = $("textModel").value.trim() || "google/gemini-3.5-flash-lite";
+        const todo = state.cues.filter((c) => !c.tr);
+        const batchSize = 20;
+        let done = state.cues.length - todo.length;
+
+        try {
+          for (let offset = 0; offset < todo.length; offset += batchSize) {
+            const batch = todo.slice(offset, offset + batchSize);
+            setStatus(`Переклад ${done}/${state.cues.length}...`);
+            const items = batch.map((c) => ({
+              i: c.i,
+              text: c.text,
+              max_chars: Math.max(20, Math.round((c.end - c.start) * 16)),
+            }));
+            const system = [
+              `You are a video dubbing subtitle translator.`,
+              `Translate each item's "text" naturally into language code "${lang}".`,
+              `Keep each line concise (roughly within "max_chars") so spoken dubbing fits timing.`,
+              `Return ONLY valid JSON: {"items":[{"i":<same int>,"t":"<translation>"}]}.`,
+            ].join(" ");
+
+            const res = await fetch(`${API_BASE}/chat/completions`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${key}`,
+                "X-Title": "YT Dub OpenRouter Web",
+              },
+              body: JSON.stringify({
+                model,
+                temperature: 0.3,
+                max_tokens: 4096,
+                response_format: { type: "json_object" },
+                messages: [
+                  { role: "system", content: system },
+                  { role: "user", content: JSON.stringify({ target_lang: lang, items }) },
+                ],
+              }),
+            });
+            if (!res.ok) throw new Error(`OpenRouter ${res.status}: ${(await res.text()).slice(0, 180)}`);
+            const data = await res.json();
+            const raw = data.choices?.[0]?.message?.content || "";
+            const parsed = parseJsonLoose(raw);
+            const list = Array.isArray(parsed?.items) ? parsed.items : (Array.isArray(parsed) ? parsed : []);
+            for (const it of list) {
+              if (it && typeof it.i === "number" && typeof it.t === "string" && state.cues[it.i]) {
+                state.cues[it.i].tr = it.t.trim();
+              }
+            }
+            done += batch.length;
+            setProgress((done / state.cues.length) * 100);
+            renderCues();
+          }
+          setStatus(`Перекладено ${state.cues.filter((c) => c.tr).length} реплік`, "ok");
+        } catch (err) {
+          setStatus(err.message, "err");
+        } finally {
+          state.translating = false;
+          $("translateBtn").disabled = !state.cues.length;
+          $("dubBtn").disabled = !state.cues.some((c) => c.tr);
+          $("exportSrtBtn").disabled = !state.cues.some((c) => c.tr);
+        }
+      }
+      $("translateBtn").addEventListener("click", translateAll);
+
+      async function fetchTtsForCue(cue) {
+        if (!cue || !cue.tr || cue.audioUrl || cue.fetching) return cue?.audioUrl || "";
+        const key = getKey();
+        if (!key) throw new Error("Впиши OpenRouter API key");
+        cue.fetching = true;
+        try {
+          const fmt = $("ttsFormat").value || "wav";
+          const res = await fetch(`${API_BASE}/audio/speech`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${key}`,
+              "X-Title": "YT Dub OpenRouter Web",
+            },
+            body: JSON.stringify({
+              model: $("ttsModel").value.trim() || "google/gemini-3.8-flash-tts",
+              input: cue.tr,
+              voice: $("ttsVoice").value || "Zephyr",
+              response_format: fmt,
+            }),
+          });
+          if (!res.ok) throw new Error(`TTS ${res.status}: ${(await res.text()).slice(0, 180)}`);
+          const buf = await res.arrayBuffer();
+          const bytes = new Uint8Array(buf);
+          const isWav = bytes.length >= 4 && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46;
+          const mime = isWav ? "audio/wav" : "audio/mpeg";
+          cue.audioUrl = URL.createObjectURL(new Blob([bytes], { type: mime }));
+          return cue.audioUrl;
+        } catch (err) {
+          cue.error = err.message;
+          throw err;
+        } finally {
+          cue.fetching = false;
+          renderCues();
+        }
+      }
+
+      /* ---------- Playback & Sync ---------- */
+      function duckVolume() {
+        if (state.player && state.playerReady) {
+          try { state.player.setVolume(Number($("duckVolume").value)); } catch {}
+        }
+      }
+
+      function restoreVolume() {
+        if (state.player && state.playerReady) {
+          try { state.player.setVolume(100); } catch {}
+        }
+      }
+
+      function seekTo(sec) {
+        if (state.player && state.playerReady) {
+          state.player.seekTo(sec, true);
+        }
+      }
+
+      function updateOverlay() {
+        const show = $("optShowSub").checked && state.activeIdx >= 0;
+        const cue = state.cues[state.activeIdx];
+        if (!show || !cue) {
+          subOverlayEl.style.display = "none";
+          return;
+        }
+        subOverlayEl.style.display = "block";
+        subTrEl.textContent = cue.tr || cue.text;
+        if ($("optShowOrig").checked && cue.tr) {
+          subOrigEl.style.display = "block";
+          subOrigEl.textContent = cue.text;
+        } else {
+          subOrigEl.style.display = "none";
+        }
+      }
+
+      async function playSingleCue(idx, standalone = false) {
+        const cue = state.cues[idx];
+        if (!cue || !cue.tr) return;
+        try {
+          if (standalone) setStatus(`Синтез репліки #${idx + 1}...`);
+          const url = await fetchTtsForCue(cue);
+          if (!url) return;
+          if (!standalone && (!state.dubActive || state.activeIdx !== idx)) return;
+          state.audio.src = url;
+          state.audio.playbackRate = 1;
+          state.playingCueIdx = idx;
+          state.audio.onloadedmetadata = () => {
+            if ($("optAutoRate").checked && cue.end > cue.start) {
+              const slot = cue.end - cue.start;
+              const ratio = state.audio.duration / slot;
+              if (ratio > 1.08) state.audio.playbackRate = Math.min(1.45, ratio);
+            }
+          };
+          duckVolume();
+          state.audio.onended = () => restoreVolume();
+          await state.audio.play();
+          if (standalone) setStatus(`Грає репліка #${idx + 1}`, "ok");
+        } catch (err) {
+          setStatus(err.message, "err");
+          restoreVolume();
+        }
+      }
+
+      function prefetchAhead(fromIdx) {
+        if (!$("optEnableTts").checked) return;
+        for (let k = fromIdx; k <= Math.min(state.cues.length - 1, fromIdx + 2); k++) {
+          const c = state.cues[k];
+          if (c && c.tr && !c.audioUrl && !c.fetching) {
+            fetchTtsForCue(c).catch(() => {});
+          }
+        }
+      }
+
+      function tick() {
+        if (!state.player || !state.playerReady) return;
+        const t = state.player.getCurrentTime?.() || 0;
+        const idx = state.cues.findIndex((c) => t >= c.start && t <= c.end + 0.15);
+        if (idx !== state.activeIdx) {
+          const prev = state.activeIdx;
+          state.activeIdx = idx;
+          updateOverlay();
+          if (prev >= 0) cueListEl.querySelector(`.cue[data-idx="${prev}"]`)?.classList.remove("active");
+          if (idx >= 0) {
+            const el = cueListEl.querySelector(`.cue[data-idx="${idx}"]`);
+            if (el) {
+              el.classList.add("active");
+              el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+            }
+            if (state.dubActive && $("optEnableTts").checked && state.player.getPlayerState?.() === 1) {
+              prefetchAhead(idx);
+              playSingleCue(idx, false);
+            }
+          }
+        }
+      }
+
+      function startDub() {
+        if (!state.cues.some((c) => c.tr)) return setStatus("Спочатку натисни «Перекласти»", "warn");
+        state.dubActive = true;
+        $("dubBtn").disabled = true;
+        $("stopAudioBtn").disabled = false;
+        setStatus("Дубляж активний", "ok");
+        if (state.player && state.playerReady && state.player.getPlayerState?.() !== 1) {
+          try { state.player.playVideo(); } catch {}
+        }
+        clearInterval(state.timer);
+        state.timer = setInterval(tick, 180);
+      }
+
+      function stopDub() {
+        state.dubActive = false;
+        clearInterval(state.timer);
+        state.timer = null;
+        state.audio.pause();
+        restoreVolume();
+        $("stopAudioBtn").disabled = true;
+        $("dubBtn").disabled = !state.cues.some((c) => c.tr);
+        setStatus("Зупинено");
+      }
+
+      $("dubBtn").addEventListener("click", startDub);
+      $("stopAudioBtn").addEventListener("click", stopDub);
+
+      $("exportSrtBtn").addEventListener("click", () => {
+        const lines = state.cues.map((c, i) =>
+          `${i + 1}\n${fmtSrtTime(c.start)} --> ${fmtSrtTime(c.end)}\n${c.tr || c.text}`
+        ).join("\n\n");
+        const blob = new Blob([lines], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `ytdub_${state.videoId || "subtitles"}_${$("targetLang").value}.srt`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      loadConfig();
+    })();
+  </script>
+</body>
+</html>
