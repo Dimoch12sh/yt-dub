@@ -1,3 +1,2 @@
-# YT Dub — OpenRouter
-
-Hosted on GitHub Pages.
+# yt-dub
+YT Dub — OpenRouter web app
