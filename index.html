@@ -384,6 +384,12 @@
                 <button id="testApiBtn">Перевірити ключ</button>
               </div>
             </div>
+            <div style="grid-column: 1 / -1;">
+              <label for="subtitlesProxy">URL проксі автосубтитрів (HTTPS)</label>
+              <input id="subtitlesProxy" type="url" value="https://restrictions-invention-sense-framed.trycloudflare.com" placeholder="https://ваша-адреса.trycloudflare.com" />
+              <p class="hint">Проксі на вашому VPS завантажує субтитри YouTube. Quick Tunnel може змінити адресу після перезапуску сервера.</p>
+              <label><input id="optAutoPipeline" type="checkbox" checked /> Після відкриття відео автоматично завантажити субтитри, перекласти й увімкнути дубляж</label>
+            </div>
             <div>
               <label for="textModel">Текстова модель (переклад)</label>
               <input id="textModel" type="text" value="google/gemini-3.5-flash-lite" />
@@ -479,7 +485,7 @@
       };
 
       const cfgIds = [
-        "apiKey", "textModel", "ttsModel", "ttsVoice", "targetLang", "ttsFormat",
+        "apiKey", "subtitlesProxy", "optAutoPipeline", "textModel", "ttsModel", "ttsVoice", "targetLang", "ttsFormat",
         "duckVolume", "optEnableTts", "optShowSub", "optShowOrig", "optAutoRate"
       ];
 
@@ -568,6 +574,7 @@
         if (state.player && state.playerReady) {
           state.player.loadVideoById(id);
           setStatus("Відео відкрито", "ok");
+          if ($("optAutoPipeline").checked) runAutoPipeline(id);
           return;
         }
         state.player = new YT.Player("yt-player", {
@@ -578,6 +585,7 @@
             onReady: () => {
               state.playerReady = true;
               setStatus("Відео готове", "ok");
+              if ($("optAutoPipeline").checked) runAutoPipeline(id);
             },
             onStateChange: (e) => {
               if (e.data === 2 || e.data === 0) { // paused / ended
@@ -591,6 +599,65 @@
 
       $("loadVideoBtn").addEventListener("click", loadVideo);
       $("videoUrl").addEventListener("keydown", (e) => { if (e.key === "Enter") loadVideo(); });
+
+      let autoPipelineRunId = 0;
+      async function runAutoPipeline(videoId) {
+        const runId = ++autoPipelineRunId;
+        const rawProxy = $("subtitlesProxy").value.trim();
+        if (!rawProxy) {
+          setStatus("Впиши HTTPS URL проксі автосубтитрів у налаштуваннях", "warn");
+          $("settingsBox").open = true;
+          return;
+        }
+        let proxy;
+        try {
+          proxy = new URL(rawProxy);
+          if (proxy.protocol !== "https:" && location.protocol === "https:") {
+            throw new Error("Для HTTPS-сторінки потрібна HTTPS-адреса проксі");
+          }
+        } catch (err) {
+          setStatus(err.message || "Некоректний URL проксі", "err");
+          $("settingsBox").open = true;
+          return;
+        }
+        proxy.pathname = proxy.pathname.replace(/\/+$/, "");
+        proxy.search = "";
+        proxy.hash = "";
+        try {
+          setStatus("Завантажую субтитри з YouTube...");
+          const url = new URL(proxy.toString());
+          url.pathname = `${url.pathname.replace(/\/+$/, "")}/transcript`;
+          url.searchParams.set("v", videoId);
+          url.searchParams.set("langs", "uk,ru,en");
+          const response = await fetch(url.toString());
+          const payload = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(payload.detail || payload.error || `Проксі повернув HTTP ${response.status}`);
+          if (runId !== autoPipelineRunId) return;
+          const rows = Array.isArray(payload.transcript) ? payload.transcript : [];
+          const cues = rows.map((row) => {
+            const start = Number(row.start);
+            const duration = Number(row.duration);
+            const text = String(row.text || "").replace(/\s+/g, " ").trim();
+            return { start, end: start + Math.max(0.6, Number.isFinite(duration) ? duration : 3), text };
+          }).filter((cue) => Number.isFinite(cue.start) && cue.text);
+          if (!cues.length) throw new Error("Проксі не повернув придатних субтитрів для цього відео");
+          stopDub();
+          revokeAllAudio();
+          state.cues = cues.map((cue, i) => ({ i, ...cue, tr: "", audioUrl: "", fetching: false, error: "" }));
+          state.activeIdx = -1;
+          $("subInput").value = state.cues.map((cue, i) => `${i + 1}\n${fmtSrtTime(cue.start)} --> ${fmtSrtTime(cue.end)}\n${cue.text}`).join("\n\n");
+          setProgress(0);
+          renderCues();
+          setStatus(`Отримано ${state.cues.length} реплік; перекладаю...`, "ok");
+          await translateAll();
+          if (runId !== autoPipelineRunId) return;
+          if (!state.cues.some((cue) => cue.tr)) return;
+          startDub();
+          setStatus("Переклад готовий — дубляж увімкнено. Якщо звук не стартував автоматично, натисни «Увімкнути дубляж».", "ok");
+        } catch (err) {
+          if (runId === autoPipelineRunId) setStatus(`Автопайплайн: ${err.message}`, "err");
+        }
+      }
 
       /* ---------- Subtitle parsing ---------- */
       function parseTime(str) {
